@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import Groq from 'groq-sdk';
 
 const groq = new Groq({ 
-    apiKey: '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',
+    apiKey: process.env.REACT_APP_GROQ_KEY,
     dangerouslyAllowBrowser: true 
 });
 
