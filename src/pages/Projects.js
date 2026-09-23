@@ -1,5 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import {
+    FaArrowLeft, FaFolderOpen, FaPlus, FaGithub, FaChevronRight,
+    FaCode, FaServer, FaDatabase, FaFlag, FaRocket, FaShoppingCart,
+    FaComments, FaClipboardList, FaChartBar, FaUser
+} from 'react-icons/fa';
+import { HiViewGrid } from 'react-icons/hi';
 
 function Projects() {
 
@@ -10,6 +16,7 @@ function Projects() {
     const [databaseName, setDatabaseName] = useState('');
     const [status, setStatus] = useState('');
     const [githubLink, setGithubLink] = useState('');
+    const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
         loadProjects();
@@ -17,12 +24,17 @@ function Projects() {
 
     const loadProjects = () => {
         axios.get('http://localhost:8080/viewproject')
-        .then(response => {
-            setProjects(response.data);
-        });
+            .then(response => {
+                setProjects(response.data);
+            })
+            .catch(error => {
+                console.error('Error loading projects:', error);
+            });
     }
 
     const handleAdd = () => {
+        if (!projectName.trim()) { alert('Project Name is required!'); return; }
+        setSubmitting(true);
         axios.post('http://localhost:8080/addproject', {
             projectName: projectName,
             frontendTech: frontendTech,
@@ -31,79 +43,238 @@ function Projects() {
             status: status,
             githubLink: githubLink
         })
-        .then(response => {
-            alert('Project Added!!');
+        .then(() => {
             loadProjects();
+            setProjectName('');
+            setFrontendTech('');
+            setBackendTech('');
+            setDatabaseName('');
+            setStatus('');
+            setGithubLink('');
+            setSubmitting(false);
+        })
+        .catch(error => {
+            console.error('Error adding project:', error);
+            alert('Failed to add project. Please try again.');
+            setSubmitting(false);
         });
     }
 
-    return (
-    <div className="min-h-screen bg-green-50">
-        {/* Header */}
-        <div className="bg-green-600 p-4 text-white flex items-center">
-            <button onClick={() => window.location.href='/dashboard'}
-                className="mr-4 text-white font-bold">← Back</button>
-            <h1 className="text-2xl font-bold">Project Tracker 💼</h1>
-        </div>
+    // Status pill colors
+    const statusStyle = (s) =>
+        s === 'Completed' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+        s === 'Building'  ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                             'bg-blue-50 text-blue-700 border-blue-200';
 
-        <div className="p-6">
-            {/* Add Project Form */}
-            <div className="bg-white rounded-2xl shadow p-6 mb-6">
-                <h3 className="text-xl font-bold text-green-600 mb-4">Add New Project</h3>
-                <input placeholder="Project Name"
-                    value={projectName}
-                    onChange={e => setProjectName(e.target.value)}
-                    className="w-full border border-green-300 rounded-lg p-3 mb-3 focus:outline-none focus:border-green-500" />
-                <input placeholder="Frontend Tech (React, HTML)"
-                    value={frontendTech}
-                    onChange={e => setFrontendTech(e.target.value)}
-                    className="w-full border border-green-300 rounded-lg p-3 mb-3 focus:outline-none focus:border-green-500" />
-                <input placeholder="Backend Tech (Spring Boot)"
-                    value={backendTech}
-                    onChange={e => setBackendTech(e.target.value)}
-                    className="w-full border border-green-300 rounded-lg p-3 mb-3 focus:outline-none focus:border-green-500" />
-                <input placeholder="Database (MySQL)"
-                    value={databaseName}
-                    onChange={e => setDatabaseName(e.target.value)}
-                    className="w-full border border-green-300 rounded-lg p-3 mb-3 focus:outline-none focus:border-green-500" />
-                <select value={status} onChange={e => setStatus(e.target.value)}
-                    className="w-full border border-green-300 rounded-lg p-3 mb-3">
-                    <option value="">Select Status</option>
-                    <option value="Planning">Planning</option>
-                    <option value="Building">Building</option>
-                    <option value="Completed">Completed</option>
-                </select>
-                <input placeholder="GitHub Link"
-                    value={githubLink}
-                    onChange={e => setGithubLink(e.target.value)}
-                    className="w-full border border-green-300 rounded-lg p-3 mb-3 focus:outline-none focus:border-green-500" />
-                <button onClick={handleAdd}
-                    className="w-full bg-green-500 text-white p-3 rounded-lg font-bold hover:bg-green-600">
-                    Add Project
+    const statusDot = (s) =>
+        s === 'Completed' ? 'bg-emerald-500' :
+        s === 'Building'  ? 'bg-amber-500' :
+                             'bg-blue-500';
+
+    // Accent cycle — left border, icon badge bg/color, per card (cycles independent of status, for visual variety)
+    const cardAccents = [
+        { icon: FaRocket, border: 'border-l-emerald-400', badgeBg: 'bg-emerald-50', badgeText: 'text-emerald-500' },
+        { icon: FaShoppingCart, border: 'border-l-amber-400', badgeBg: 'bg-amber-50', badgeText: 'text-amber-500' },
+        { icon: FaClipboardList, border: 'border-l-blue-400', badgeBg: 'bg-blue-50', badgeText: 'text-blue-500' },
+        { icon: FaChartBar, border: 'border-l-emerald-400', badgeBg: 'bg-emerald-50', badgeText: 'text-emerald-500' },
+        { icon: FaComments, border: 'border-l-violet-400', badgeBg: 'bg-violet-50', badgeText: 'text-violet-500' },
+    ];
+
+    const labelClass = "block text-[13px] font-semibold text-slate-700 mb-1.5";
+    const inputWrap = "flex items-center gap-3 bg-white border border-slate-200 rounded-xl px-4 py-3 focus-within:border-emerald-400 focus-within:ring-2 focus-within:ring-emerald-100 transition-all";
+    const inputBare = "w-full bg-transparent border-0 text-[14px] font-medium text-slate-800 placeholder-slate-400 focus:outline-none";
+
+    return (
+    <div
+        className="min-h-screen"
+        style={{
+            backgroundColor: '#F4F6FA',
+            backgroundImage:
+                'linear-gradient(rgba(15,23,42,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.035) 1px, transparent 1px)',
+            backgroundSize: '22px 22px',
+            fontFamily: 'Inter, sans-serif',
+        }}
+    >
+        <div className="px-4 sm:px-6 py-6 max-w-4xl mx-auto">
+
+            {/* Header */}
+            <div className="flex items-center gap-4 bg-white rounded-2xl shadow-sm border border-slate-100 px-5 py-4 mb-6">
+                <button onClick={() => window.location.href = '/dashboard'}
+                    className="flex items-center gap-2 text-emerald-600 text-sm font-semibold px-4 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 transition shrink-0">
+                    <FaArrowLeft size={12} /> Back
                 </button>
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
+                    <FaFolderOpen className="text-emerald-500" size={17} />
+                </div>
+                <div className="flex-1 min-w-0">
+                    <h1 className="text-slate-800 text-lg font-bold tracking-tight leading-tight">Project Tracker</h1>
+                    <p className="text-slate-400 text-xs font-medium">Organize. Build. Ship.</p>
+                </div>
+                <div className="w-9 h-9 rounded-full bg-emerald-50 flex items-center justify-center shrink-0">
+                    <FaUser className="text-emerald-500" size={14} />
+                </div>
+            </div>
+
+            {/* Add Project Form */}
+            <div className="relative bg-white rounded-2xl shadow-sm border border-slate-100 p-6 mb-6 overflow-hidden">
+
+                {/* subtle decorative glow, echoes the illustration corner in the reference */}
+                <div aria-hidden="true" className="absolute -top-8 -right-8 w-40 h-40 rounded-full bg-emerald-50 blur-2xl" />
+
+                <div className="relative flex items-center gap-3 mb-6">
+                    <div className="w-11 h-11 rounded-full bg-gradient-to-br from-emerald-400 to-teal-400 flex items-center justify-center shadow-md shadow-emerald-200 shrink-0">
+                        <FaPlus className="text-white" size={15} />
+                    </div>
+                    <div>
+                        <h2 className="text-slate-800 text-lg font-bold tracking-tight">Add New Project</h2>
+                        <p className="text-slate-400 text-xs font-medium">Fill in the details to add your project to the tracker.</p>
+                    </div>
+                </div>
+
+                <div className="relative mb-4">
+                    <label className={labelClass}>Project Name</label>
+                    <div className={inputWrap}>
+                        <FaFolderOpen className="text-emerald-400 shrink-0" size={14} />
+                        <input placeholder="e.g. Portfolio Website"
+                            value={projectName}
+                            onChange={e => setProjectName(e.target.value)}
+                            className={inputBare} />
+                    </div>
+                </div>
+
+                <div className="relative grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label className={labelClass}>Frontend Tech</label>
+                        <div className={inputWrap}>
+                            <FaCode className="text-blue-400 shrink-0" size={14} />
+                            <input placeholder="e.g. React, Next.js"
+                                value={frontendTech}
+                                onChange={e => setFrontendTech(e.target.value)}
+                                className={inputBare} />
+                        </div>
+                    </div>
+                    <div>
+                        <label className={labelClass}>Backend Tech</label>
+                        <div className={inputWrap}>
+                            <FaServer className="text-violet-400 shrink-0" size={14} />
+                            <input placeholder="e.g. Spring Boot, Node.js"
+                                value={backendTech}
+                                onChange={e => setBackendTech(e.target.value)}
+                                className={inputBare} />
+                        </div>
+                    </div>
+                </div>
+
+                <div className="relative grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label className={labelClass}>Database</label>
+                        <div className={inputWrap}>
+                            <FaDatabase className="text-amber-400 shrink-0" size={14} />
+                            <input placeholder="e.g. MySQL, MongoDB"
+                                value={databaseName}
+                                onChange={e => setDatabaseName(e.target.value)}
+                                className={inputBare} />
+                        </div>
+                    </div>
+                    <div>
+                        <label className={labelClass}>Select Status</label>
+                        <div className={inputWrap}>
+                            <FaFlag className="text-amber-400 shrink-0" size={14} />
+                            <select value={status} onChange={e => setStatus(e.target.value)}
+                                className={`${inputBare} ${status ? '' : 'text-slate-400'} cursor-pointer`}>
+                                <option value="">Choose status</option>
+                                <option value="Planning">Planning</option>
+                                <option value="Building">Building</option>
+                                <option value="Completed">Completed</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="relative mb-6">
+                    <label className={labelClass}>GitHub Link</label>
+                    <div className={inputWrap}>
+                        <FaGithub className="text-slate-500 shrink-0" size={14} />
+                        <input placeholder="https://github.com/username/repository"
+                            value={githubLink}
+                            onChange={e => setGithubLink(e.target.value)}
+                            className={inputBare} />
+                    </div>
+                </div>
+
+                <div className="relative flex justify-end">
+                    <button onClick={handleAdd} disabled={submitting}
+                        className="flex items-center gap-2 px-7 py-3 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-500 hover:to-teal-500 shadow-lg shadow-emerald-200 transition disabled:opacity-60 disabled:cursor-not-allowed">
+                        <FaPlus size={12} /> {submitting ? 'Adding…' : 'Add Project'}
+                    </button>
+                </div>
             </div>
 
             {/* Projects List */}
-            <h3 className="text-xl font-bold text-green-600 mb-4">All Projects</h3>
-            {projects.map(p => (
-                <div key={p.projectId}
-                    className="bg-white rounded-2xl shadow p-4 mb-3">
-                    <div className="flex justify-between items-center">
-                        <div>
-                            <p className="font-bold text-gray-800">{p.projectName}</p>
-                            <p className="text-gray-500 text-sm">
-                                {p.frontendTech} + {p.backendTech}
-                            </p>
-                        </div>
-                        <span className={`px-3 py-1 rounded-full text-sm font-bold
-                            ${p.status === 'Completed' ? 'bg-green-100 text-green-600' :
-                              p.status === 'Building' ? 'bg-yellow-100 text-yellow-600' :
-                              'bg-blue-100 text-blue-600'}`}>
-                            {p.status}
-                        </span>
-                    </div>
+            <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                    <HiViewGrid className="text-emerald-500" size={18} />
+                    <h2 className="text-slate-800 text-base font-bold tracking-tight">All Projects</h2>
                 </div>
-            ))}
+                <span className="text-xs font-semibold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">
+                    {projects.length} {projects.length === 1 ? 'Project' : 'Projects'}
+                </span>
+            </div>
+
+            {projects.length === 0 ? (
+                <div className="bg-white border border-dashed border-slate-200 rounded-2xl py-12 text-center">
+                    <FaFolderOpen className="mx-auto text-slate-300 mb-3" size={28} />
+                    <p className="text-slate-400 text-sm font-medium">No projects yet. Add one above to get started!</p>
+                </div>
+            ) : (
+                <div className="space-y-3">
+                    {projects.map((p, i) => {
+                        const accent = cardAccents[i % cardAccents.length];
+                        const AccentIcon = accent.icon;
+                        const techList = [p.frontendTech, p.backendTech, p.databaseName].filter(Boolean);
+
+                        return (
+                            <div key={p.projectId}
+                                onClick={() => window.location.href = `/project/edit/${p.projectId}`}
+                                className={`group bg-white border border-slate-100 ${accent.border} border-l-4 rounded-2xl px-5 py-4 flex items-center gap-4 cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all`}>
+
+                                <div className={`w-12 h-12 rounded-full ${accent.badgeBg} flex items-center justify-center shrink-0`}>
+                                    <AccentIcon className={accent.badgeText} size={17} />
+                                </div>
+
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-slate-800 text-[15px] font-bold truncate">{p.projectName}</p>
+
+                                    {techList.length > 0 && (
+                                        <p className="text-slate-500 text-[12.5px] font-medium truncate mt-0.5">
+                                            {techList.join(' \u2022 ')}
+                                        </p>
+                                    )}
+
+                                    {p.githubLink && (
+                                        <div className="flex items-center gap-1.5 text-slate-400 text-xs font-medium truncate mt-1">
+                                            <FaGithub size={11} className="shrink-0" />
+                                            <span className="truncate hover:text-emerald-600 transition">
+                                                {p.githubLink.replace(/^https?:\/\//, '')}
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="flex items-center gap-3 shrink-0">
+                                    {p.status && (
+                                        <span className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border ${statusStyle(p.status)}`}>
+                                            <span className={`w-1.5 h-1.5 rounded-full ${statusDot(p.status)}`} />
+                                            {p.status}
+                                        </span>
+                                    )}
+                                    <FaChevronRight className="text-slate-300 group-hover:text-slate-500 group-hover:translate-x-0.5 transition" size={13} />
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
         </div>
     </div>
 );
